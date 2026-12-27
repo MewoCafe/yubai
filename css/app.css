@@ -74,3 +74,4 @@ h1,h2,h3,p{margin:0}
 @keyframes fade{from{opacity:0}}@keyframes rise{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body.lock #toast{bottom:auto;top:calc(var(--sat) + 14px);transform:translate(-50%,-20px)}body.lock #toast.on{transform:translate(-50%,0)}
+.sum3{grid-template-columns:repeat(3,minmax(0,1fr))}.sum3 b{font-size:clamp(12px,3.9vw,17px);white-space:normal;overflow-wrap:anywhere}
