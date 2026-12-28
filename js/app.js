@@ -285,7 +285,7 @@ function newTx(o = {}) {
   const last = S.txs.filter(t => t.type === 'out').sort((a, b) => b.ts - a.ts)[0], ok = id => live().some(a => a.id === id), type = o.type || 'out';
   const from = ok(o.acc) ? o.acc : ok(last?.acc) && last.acc !== o.to ? last.acc : live().find(a => a.id !== o.to)?.id;
   if (type === 'move' && live().length < 2) return toast('转账需要至少两个账户');
-  openSheet('tx', { type, expr: '', acc: from, to: ok(o.to) ? o.to : live().find(a => a.id !== from)?.id, toAmt: '', cat: catOpts(type)[0]?.[0] || '', date: today(), note: '' });
+  openSheet('tx', { type, expr: o.expr || '', acc: from, to: ok(o.to) ? o.to : live().find(a => a.id !== from)?.id, toAmt: '', cat: S.cats.find(c => c.kind === type && c.name === o.cat)?.id || catOpts(type)[0]?.[0] || '', date: today(), note: o.note || '' });
 }
 function openAcc(a) {
   openSheet('accEdit', a ? { ...a, limit: amtStr(a.limit), dueDay: a.dueDay || '', rate: S.rates[a.cur] || '' } : { name: '', type: 'bank', cur: S.base, opening: '', limit: '', dueDay: '', rate: '', include: true });
@@ -402,12 +402,22 @@ document.addEventListener('pointermove', e => { if (drag) drag.el.style.transfor
 document.addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; e.clientY - d.y > 90 ? closeSheet() : d.el.style.transform = ''; });
 document.addEventListener('pointercancel', () => { if (drag) { drag.el.style.transform = ''; drag = null; } });
 
+/* ---------- 住在“素日”里的时候 ---------- */
+if (self !== top) document.documentElement.classList.add('embed');
+function fromPhone() { // #add=1&expr=12.5&note=…：带着内容打开记一笔，由本人确认后才入账
+  const q = new URLSearchParams(location.hash.slice(1)); if (!q.has('add')) return; history.replaceState(null, '', location.pathname + location.search);
+  if (!S.ready) return toast('先建好账本，再来记这一笔'); const v = q.get('expr') || '';
+  newTx({ expr: /^\d{1,9}(\.\d{1,2})?$/.test(v) ? v : '', note: (q.get('note') || '').slice(0, 60), cat: q.get('cat') });
+}
+addEventListener('hashchange', fromPhone);
+
 /* ---------- 启动 ---------- */
 let shown = today();
 document.addEventListener('visibilitychange', () => { if (document.hidden || shown === today()) return; shown = today(); ui.month = shown.slice(0, 7); if (S.ready) { const n = C.runRecs(S, shown, uid); n ? commit() : render(); if (n) toast(`自动记入 ${n} 笔周期账单`); } });
 (async () => {
   try { const x = await load(); if (x) S = x; } catch (e) { console.error(e); $('#view').innerHTML = `<div class="empty" style="padding-top:35vh">${icon('box')}<p>打不开本地账本。请关闭无痕模式，或重新打开页面。</p></div>`; return; }
   const n = S.ready ? C.runRecs(S, today(), uid) : 0; if (n) { commit(); toast(`自动记入 ${n} 笔周期账单`); } else render();
+  fromPhone();
   if (S.ready && !S.demo) navigator.storage?.persist?.();
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller; let done;
